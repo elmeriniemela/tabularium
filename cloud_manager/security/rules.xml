@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_cloud_endpoint" model="ir.rule">
+        <field name="name">Cloud administrators: cloud endpoints</field>
+        <field name="model_id" ref="api_endpoint.model_api_endpoint"/>
+        <field name="groups" eval="[(4, ref('group_cloud_manager'))]"/>
+        <field name="domain_force" eval="&quot;['|', ('usage_field_id', '=', %s), ('id', '=', %s)]&quot; % (ref('cloud_manager.field_cloud_server__endpoint_id'), ref('cloud_manager.endpoint_agent_callback'))"/>
+    </record>
+
+    <record id="rule_dns_endpoint" model="ir.rule">
+        <field name="name">DNS administrators: DNS endpoints</field>
+        <field name="model_id" ref="api_endpoint.model_api_endpoint"/>
+        <field name="groups" eval="[(4, ref('group_dns_manager'))]"/>
+        <field name="domain_force" eval="&quot;[('usage_field_id', '=', %s)]&quot; % ref('cloud_manager.field_dns_zone__ns_endpoint_id')"/>
+    </record>
+
+    <record id="rule_system_endpoint" model="ir.rule">
+        <field name="name">Settings administrators: all endpoints</field>
+        <field name="model_id" ref="api_endpoint.model_api_endpoint"/>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

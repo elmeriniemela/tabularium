@@ -30,10 +30,7 @@ class CloudServer(models.Model):
         required=True,
         tracking=True,
         ondelete='restrict',
-        domain=[
-            ('usage_field_id.name', '=', 'endpoint_id'),
-            ('usage_field_id.model_id.model', '=', 'cloud.server'),
-        ],
+        domain=lambda self: [('usage_field_id', '=', self.env.ref('cloud_manager.field_cloud_server__endpoint_id').id)],
     )
 
     ipv4_address = fields.Char(
@@ -202,7 +199,7 @@ class CloudServer(models.Model):
             kwargs['args'] = tuple()
         if 'commit_before' not in kwargs:
             kwargs['commit_before'] = False
-        return self.endpoint_id.produce(kwargs).get('obj')
+        return self.endpoint_id.sudo().produce(kwargs).get('obj')
 
     def parse_status(self, obj):
         self.ensure_one()

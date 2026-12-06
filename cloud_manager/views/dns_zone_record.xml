@@ -12,7 +12,7 @@
                 <field name="ddns_password" optional="hide"/>
                 <field name="ttl" optional="show"/>
                 <field name="zone_id" optional="hide"/>
-                <field name="instance_id" optional="hide"/>
+                <field name="instance_id" groups="cloud_manager.group_cloud_manager" optional="hide"/>
                 <field name="identifier" optional="hide"/>
                 <field name="sequence" optional="hide"/>
                 <field name="create_date" optional="hide"/>
@@ -62,7 +62,7 @@
                 <field name="name"/>
                 <field name="identifier"/>
                 <field name="zone_id"/>
-                <field name="instance_id"/>
+                <field name="instance_id" groups="cloud_manager.group_cloud_manager"/>
                 <field name="rtype"/>
                 <field name="content"/>
                 <filter name="create_date_filter" date="create_date"/>
@@ -74,7 +74,7 @@
                 <filter name="filter_not_readonly" string="Not Readonly" domain="[('readonly', '=', False)]"/>
                 <group>
                     <filter string="Zone" name="group_zone_id" context="{'group_by': 'zone_id'}"/>
-                    <filter string="Instance" name="group_instance_id" context="{'group_by': 'instance_id'}"/>
+                    <filter groups="cloud_manager.group_cloud_manager" string="Instance" name="group_instance_id" context="{'group_by': 'instance_id'}"/>
                     <filter string="Type" name="group_rtype" context="{'group_by': 'rtype'}"/>
                     <filter string="Creation Date" name="group_create_date" context="{'group_by': 'create_date:month'}"/>
                 </group>

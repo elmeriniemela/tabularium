@@ -6,7 +6,7 @@
     'website': "https://eniemela.fi",
     'license': 'LGPL-3',
     'category': 'Uncategorized',
-    'version': '1.2.23',
+    'version': '1.2.24',
     'depends': [
         'base',
         'mail',
@@ -16,6 +16,7 @@
     'installable': True,
     'application': True,
     'data': [
+        'security/security.xml',
         'security/ir.model.access.csv',
         'views/cloud_instance.xml',
         'views/cloud_server_diff.xml',
@@ -31,5 +32,6 @@
 
         'data/subtypes.xml',
         'data/endpoints.xml',
+        'security/rules.xml',
     ],
 }

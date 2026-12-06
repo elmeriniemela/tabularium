@@ -30,10 +30,7 @@ class DnsZone(models.Model):
     ns_endpoint_id = fields.Many2one(
         string="Nameservers",
         comodel_name='api.endpoint',
-        domain=[
-            ('usage_field_id.name', '=', 'ns_endpoint_id'),
-            ('usage_field_id.model_id.model', '=', 'dns.zone'),
-        ],
+        domain=lambda self: [('usage_field_id', '=', self.env.ref('cloud_manager.field_dns_zone__ns_endpoint_id').id)],
         compute='_compute_ns_endpoint_id',
         search='_search_ns_endpoint_id',
     )
@@ -43,8 +40,7 @@ class DnsZone(models.Model):
 
     def _get_ns_endpoint(self):
         return self.env['api.endpoint'].search([
-            ('usage_field_id.name', '=', 'ns_endpoint_id'),
-            ('usage_field_id.model_id.model', '=', 'dns.zone'),
+            ('usage_field_id', '=', self.env.ref('cloud_manager.field_dns_zone__ns_endpoint_id').id),
         ], limit=1)
 
     def _compute_ns_endpoint_id(self):
@@ -81,7 +77,7 @@ class DnsZone(models.Model):
     def fetch_records(self):
         ZoneRecord = self.env['dns.zone.record'].with_context(fetching=True)
         for zone in self.with_context(fetching=True):
-            globals_dict = zone.ns_endpoint_id.produce({'kwargs': {
+            globals_dict = zone.ns_endpoint_id.sudo().produce({'kwargs': {
                 'url': f'/zones/{zone.identifier}/dns_records',
                 'method': 'GET',
             }})

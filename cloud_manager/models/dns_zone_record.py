@@ -51,7 +51,7 @@ class DnsZoneRecord(models.Model):
 
     ddns_password = fields.Char(
         string="DDNS Password",
-        groups='base.group_system',
+        groups='cloud_manager.group_dns_manager',
         copy=False,
         help="Set a password to allow dynamic DNS updates for this record. Clear it to disable updates.",
     )
@@ -149,7 +149,7 @@ class DnsZoneRecord(models.Model):
             if vals.get('readonly', rec.readonly): continue
             zone = self.env['dns.zone'].browse(vals['zone_id']) if 'zone_id' in vals else rec.zone_id
             identifier = vals.get('identifier', rec.identifier)
-            globals_dict = zone.ns_endpoint_id.produce({'kwargs': {
+            globals_dict = zone.ns_endpoint_id.sudo().produce({'kwargs': {
                 'url': f'/zones/{zone.identifier}/dns_records/{identifier}',
                 'method': 'PUT',
                 'json': {
@@ -171,7 +171,7 @@ class DnsZoneRecord(models.Model):
     def cloudflare_create(self):
         for rec in self:
             if rec.readonly: continue
-            globals_dict = rec.zone_id.ns_endpoint_id.produce({'kwargs': {
+            globals_dict = rec.zone_id.ns_endpoint_id.sudo().produce({'kwargs': {
                 'url': f'/zones/{rec.zone_id.identifier}/dns_records',
                 'method': 'POST',
                 'json': {
@@ -188,7 +188,7 @@ class DnsZoneRecord(models.Model):
     def cloudflare_delete(self):
         for rec in self:
             if rec.readonly: continue
-            globals_dict = rec.zone_id.ns_endpoint_id.produce({'kwargs': {
+            globals_dict = rec.zone_id.ns_endpoint_id.sudo().produce({'kwargs': {
                 'url': f'/zones/{rec.zone_id.identifier}/dns_records/{rec.identifier}',
                 'method': 'DELETE',
             }})
