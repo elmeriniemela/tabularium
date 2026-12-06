@@ -1,4 +1,5 @@
 import base64
+import json
 from ast import literal_eval
 
 from odoo.exceptions import AccessError, ValidationError
@@ -188,11 +189,13 @@ class TestDynamicDns(HttpCase):
     def test_write_sends_new_values_before_saving(self):
         self.provider.producer = """
 record = self.env['dns.zone.record'].search([('identifier', '=', kwargs['json']['id'])])
-assert record.content in ('192.0.2.1', '192.0.2.2')
-assert record.rtype == 'A'
-obj = {'success': True}
+obj = {'success': True, 'content': record.content, 'rtype': record.rtype}
 """
         records = self.home | self.other
+        previous_values = {
+            record.identifier: {'success': True, 'content': record.content, 'rtype': record.rtype}
+            for record in records
+        }
         values = {
             'content': 'target.example.com',
             'name': 'renamed.ddns-test.example.com',
@@ -207,6 +210,7 @@ obj = {'success': True}
                 self.assertEqual(record[field], value)
         for message in self.provider.msg_ids:
             payload = literal_eval(message.variables)['kwargs']['json']
+            self.assertEqual(json.loads(base64.b64decode(message.content)), previous_values[payload['id']])
             self.assertEqual(payload, {
                 'content': values['content'],
                 'name': values['name'],
