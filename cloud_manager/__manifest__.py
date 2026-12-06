@@ -6,7 +6,7 @@
     'website': "https://eniemela.fi",
     'license': 'LGPL-3',
     'category': 'Uncategorized',
-    'version': '1.2.21',
+    'version': '1.2.22',
     'depends': [
         'base',
         'mail',
