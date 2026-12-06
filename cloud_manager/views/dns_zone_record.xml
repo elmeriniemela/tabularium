@@ -9,6 +9,7 @@
                 <field name="content" optional="show"/>
                 <field name="proxied" widget="boolean_toggle" optional="show"/>
                 <field name="readonly" widget="boolean_toggle" optional="show"/>
+                <field name="ddns_password" optional="hide"/>
                 <field name="ttl" optional="show"/>
                 <field name="zone_id" optional="hide"/>
                 <field name="instance_id" optional="hide"/>
@@ -43,6 +44,7 @@
                             <field name="ttl"/>
                             <field name="proxied"/>
                             <field name="readonly"/>
+                            <field name="ddns_password"/>
                             <field name="sequence"/>
                         </group>
                     </group>

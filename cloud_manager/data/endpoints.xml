@@ -1,5 +1,37 @@
 <?xml version='1.0' encoding='utf-8'?>
 <odoo noupdate="1">
+    <record id="endpoint_ddns" model="api.endpoint">
+        <field name="name">Dynamic DNS</field>
+        <field name="location">ddns</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="authorization" eval="False"/>
+        <field name="direction">inbound</field>
+        <field name="role">passive</field>
+        <field name="comm_method">http</field>
+        <field name="http_method">post</field>
+        <field name="file_format">json</field>
+        <field name="response_format">json</field>
+        <field name="auto_code" eval="False"/>
+        <field name="auto_commit" eval="False"/>
+        <field name="auto_consume" eval="True"/>
+        <field name="documentation" type="html">
+            <p t-if="True">POST to /api-v1/ddns using HTTP Basic authentication: the domain name as username and the DNS record's DDNS password as password. The caller's IPv4 address updates its A record; IPv6 updates its AAAA record.</p>
+            <pre t-if="True">curl -X POST 'https://home.example.com:your-secret@manager.example.com/api-v1/ddns'</pre>
+            <p t-if="True">home.example.com is the DNS record to update; manager.example.com is your Odoo host. Percent-encode special characters in the password.</p>
+        </field>
+        <field name="producer">
+authorization = request.httprequest.authorization
+obj = {
+    'domain': username,
+    'password': authorization.password if authorization and authorization.type == 'basic' else '',
+    'ip': request.httprequest.remote_addr,
+}
+        </field>
+        <field name="consumer">
+response = self.env['dns.zone.record']._ddns_update(obj['domain'], obj['password'], obj['ip'])
+        </field>
+    </record>
+
     <record id="cloud_manager.endpoint_cloud_v16" model="api.endpoint">
         <field name="id" eval="34"/>
         <field name="name">Odoo V19 Cloud</field>

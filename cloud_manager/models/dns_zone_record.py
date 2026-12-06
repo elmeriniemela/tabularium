@@ -2,7 +2,11 @@
 
 import logging
 import secrets
+from ipaddress import ip_address
+from werkzeug.exceptions import Forbidden
 from odoo import models, api, fields, _
+from odoo.exceptions import ValidationError
+from odoo.tools import escape_psql
 
 _logger = logging.getLogger(__name__)
 
@@ -45,6 +49,13 @@ class DnsZoneRecord(models.Model):
         tracking=True,
     )
 
+    ddns_password = fields.Char(
+        string="DDNS Password",
+        groups='base.group_system',
+        copy=False,
+        help="Set a password to allow dynamic DNS updates for this record. Clear it to disable updates.",
+    )
+
     ttl = fields.Integer(
         string="TTL",
         required=True,
@@ -67,6 +78,35 @@ class DnsZoneRecord(models.Model):
     _uniq_identifier = models.Constraint('UNIQUE(identifier)', 'The zone record identifier must be unique!')
 
     @api.model
+    def _ddns_update(self, domain, password, ip):
+        if not domain or not password:
+            raise Forbidden()
+        try:
+            address = ip_address(ip)
+        except ValueError as error:
+            raise ValidationError(_("Invalid caller IP address.")) from error
+
+        record = self.search([
+            ('name', '=ilike', escape_psql(domain.lower().rstrip('.'))),
+            ('rtype', '=', 'A' if address.version == 4 else 'AAAA'),
+            ('ddns_password', '!=', False),
+        ], limit=2)
+        if not record:
+            raise Forbidden()
+        if len(record) != 1:
+            raise ValidationError(_("Multiple DNS records match this domain and address type."))
+        if not secrets.compare_digest(record.ddns_password.encode(), password.encode()):
+            raise Forbidden()
+        if record.readonly or not record.identifier or not record.zone_id.ns_endpoint_id:
+            raise ValidationError(_("The DNS record is readonly or has no provider configuration."))
+        ip = str(address)
+        if ip_address(record.content) == address:
+            return {'status': 'unchanged', 'ip': ip}
+
+        record.write({'content': ip})
+        return {'status': 'updated', 'ip': ip}
+
+    @api.model
     def upsert(self, vals):
         rec = self.search([('identifier', '=', vals['identifier'])])
         if not rec:
@@ -77,10 +117,13 @@ class DnsZoneRecord(models.Model):
 
 
     def write(self, vals):
-        res = super().write(vals)
-        if not self.env.context.get('fetching') and any(f in vals for f in ['content', 'name', 'proxied', 'type', 'ttl']):
-            self.cloudflare_update()
-        return res
+        if not self.env.context.get('fetching') and any(f in vals for f in ['content', 'name', 'proxied', 'rtype', 'ttl']):
+            self.check_access('write')
+            for field in vals:
+                self._check_field_access(self._fields[field], 'write')
+            # Provider calls can commit, so update the local record only after success.
+            self.cloudflare_update(**vals)
+        return super().write(vals)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -101,23 +144,25 @@ class DnsZoneRecord(models.Model):
             self.cloudflare_delete()
         return super().unlink()
 
-    def cloudflare_update(self):
+    def cloudflare_update(self, **vals):
         for rec in self:
-            if rec.readonly: continue
-            globals_dict = rec.zone_id.ns_endpoint_id.produce({'kwargs': {
-                'url': f'/zones/{rec.zone_id.identifier}/dns_records/{rec.identifier}',
+            if vals.get('readonly', rec.readonly): continue
+            zone = self.env['dns.zone'].browse(vals['zone_id']) if 'zone_id' in vals else rec.zone_id
+            identifier = vals.get('identifier', rec.identifier)
+            globals_dict = zone.ns_endpoint_id.produce({'kwargs': {
+                'url': f'/zones/{zone.identifier}/dns_records/{identifier}',
                 'method': 'PUT',
                 'json': {
-                    "content": rec.content,
-                    "name": rec.name,
-                    "proxied": rec.proxied,
-                    "type": rec.rtype,
+                    "content": vals.get('content', rec.content),
+                    "name": vals.get('name', rec.name),
+                    "proxied": vals.get('proxied', rec.proxied),
+                    "type": vals.get('rtype', rec.rtype),
                     # "comment": "Domain verification record",
-                    "id": rec.identifier,
+                    "id": identifier,
                     # "tags": [
                     #     "owner:dns-team"
                     # ],
-                    "ttl": rec.ttl,
+                    "ttl": vals.get('ttl', rec.ttl),
                 }
             }})
             assert globals_dict['obj'].get('success'), f"Fail: {globals_dict['obj']}"
